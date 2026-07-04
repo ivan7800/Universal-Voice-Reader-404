@@ -1,11 +1,11 @@
 {
-  "name": "Universal Voice Reader 404 Audiobook Studio v6.4",
+  "name": "Universal Voice Reader 404 Audiobook Studio v6.3",
   "short_name": "UVR 404",
   "description": "Lector universal premium y privado con drag & drop, navegación avanzada, voz, OCR, audiolibro WAV por partes y capa legal client-side.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#070501",
-  "theme_color": "#1c1405",
+  "background_color": "#070911",
+  "theme_color": "#090b12",
   "icons": [
     {
       "src": "icon.svg",

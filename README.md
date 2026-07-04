@@ -1,8 +1,8 @@
-# Universal Voice Reader 404 · Audiobook Studio v6.4
+# Universal Voice Reader 404 · Audiobook Studio v6.3
 
 Aplicación web premium, estática y lista para GitHub Pages para leer documentos con voz, extraer texto, buscar, resumir, preguntar al documento, hacer OCR y crear audiolibros WAV por partes.
 
-La v6.4 mantiene skins e historial reabrible, arranca con skin Oro editorial, fuerza el aviso legal al entrar en cada sesión y mejora la lectura por voz con detección de fallos, watchdog de arranque y cambio automático de voz si Microsoft Laura u otra voz del sistema no responde.
+La v6.3 mantiene skins e historial reabrible, fuerza el aviso legal al entrar en cada sesión y mejora la lectura por voz con detección de fallos y cambio automático de voz si Microsoft Laura u otra voz del sistema no responde.
 
 ## Enfoque de privacidad
 
@@ -32,9 +32,9 @@ La v6.4 mantiene skins e historial reabrible, arranca con skin Oro editorial, fu
 
 > MOBI no es un formato cómodo para una web estática. Si un MOBI no se extrae bien, conviértelo a EPUB con Calibre.
 
-## Mejoras v6.4
+## Mejoras v6.3
 
-- Selector de skins: Oro editorial, 404 Nocturno, Criterio Omega, Lectura limpia, Papel antiguo, Abisal y Carpenter 1987.
+- Selector de skins: 404 Nocturno, Criterio Omega, Lectura limpia, Papel antiguo, Abisal y Carpenter 1987.
 - La skin elegida queda guardada en localStorage.
 - Historial útil: permite reabrir texto extraído guardado localmente sin volver a subir el archivo, cuando el tamaño lo permite.
 - Botón para vaciar historial.
@@ -43,11 +43,11 @@ La v6.4 mantiene skins e historial reabrible, arranca con skin Oro editorial, fu
 - Manifest y Service Worker subidos a v6.3, con estrategia network-first para evitar que GitHub Pages sirva una versión antigua desde caché.
 
 
-### Corrección v6.4: legal y voces
+### Corrección v6.3: legal y voces
 
 - El aviso legal aparece al entrar en cada sesión del navegador.
 - Se usa una nueva clave de consentimiento legal para que la actualización vuelva a mostrar el aviso aunque existiera aceptación de versiones anteriores.
-- El selector de voz ya no depende de una voz concreta. Si Microsoft Laura aparece pero falla, no arranca o queda muda al inicio, queda marcada como fallida en esa sesión y la app cambia automáticamente a otra voz española/local disponible.
+- El selector de voz ya no depende de una voz concreta. Si Microsoft Laura aparece pero falla, queda marcada como fallida en esa sesión y la app cambia automáticamente a otra voz española/local disponible.
 - El botón **Actualizar** limpia voces fallidas de la sesión y vuelve a consultar las voces reales del navegador.
 
 ## Mejoras v6
@@ -58,7 +58,7 @@ La v6.4 mantiene skins e historial reabrible, arranca con skin Oro editorial, fu
 - Mensaje visible de procesamiento local.
 - Botón **Legal** en la cabecera.
 - Botón **Borrar sesión** ampliado: elimina también ajustes, endpoint IA y aceptación legal local.
-- Manifest y Service Worker actualizados a v6.4.
+- Manifest y Service Worker actualizados a v6.
 
 ## Mejoras v5 mantenidas
 
@@ -130,14 +130,11 @@ La exportación de audiolibro usa un motor TTS web exportable para generar WAV. 
    - `icon.svg`
    - `sw.js`
    - `README.md`
-   - `.nojekyll`
 3. En GitHub: `Settings` → `Pages`.
 4. Selecciona rama `main` y carpeta raíz.
 5. Abre la URL publicada.
 
 ## Seguridad
-
-Los scripts externos se cargan desde versiones fijas de jsDelivr y con CSP restrictiva. En esta entrega se evita usar hashes SRI no verificados para no bloquear la app en GitHub Pages por un hash incorrecto. Para producción comercial máxima, descarga las librerías al repositorio o genera SRI real con el archivo exacto publicado.
 
 No introduzcas claves privadas de Claude, Gemini, OpenAI, ElevenLabs, Google, Azure u otros servicios directamente en una web estática. Para IA real externa usa un backend/proxy seguro.
 

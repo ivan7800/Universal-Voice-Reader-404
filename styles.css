@@ -24,28 +24,6 @@
   --surface-highlight: rgba(157, 124, 255, 0.16);
 }
 
-html[data-skin="gold"] {
-  --bg: #070501;
-  --bg-soft: #151004;
-  --panel: rgba(28, 20, 5, 0.88);
-  --panel-strong: rgba(41, 29, 7, 0.97);
-  --line: rgba(255, 205, 102, 0.24);
-  --text: #fff7dd;
-  --muted: #d8bd7d;
-  --muted-2: #9f8240;
-  --accent: #f5b83d;
-  --accent-2: #fff0a8;
-  --danger: #ff6b7a;
-  --warning: #ffd166;
-  --body-bg:
-    radial-gradient(circle at 16% 6%, rgba(245, 184, 61, 0.34), transparent 26rem),
-    radial-gradient(circle at 86% 8%, rgba(255, 240, 168, 0.16), transparent 22rem),
-    linear-gradient(135deg, #070501 0%, #151004 45%, #050401 100%);
-  --brand-gradient: linear-gradient(135deg, rgba(245, 184, 61, 0.96), rgba(255, 240, 168, 0.76));
-  --primary-gradient: linear-gradient(135deg, rgba(245, 184, 61, 0.95), rgba(255, 240, 168, 0.78));
-  --surface-highlight: rgba(245, 184, 61, 0.13);
-}
-
 html[data-skin="omega"] {
   --bg: #090304;
   --bg-soft: #160607;
@@ -678,7 +656,7 @@ body:has(.floating-player:not(.hidden)) { padding-bottom: 5.5rem; }
 }
 
 
-/* v6.4 skins + useful local history + legal/voice fixes */
+/* v6.3 skins + useful local history + legal/voice fixes */
 .skin-switcher {
   display: inline-flex;
   align-items: center;
@@ -766,14 +744,4 @@ html[data-skin="reader"] button.primary {
     flex: 1;
     min-width: 0;
   }
-}
-
-@media (max-width: 420px) {
-  .app-shell { padding: 0.45rem; }
-  .top-actions { width: 100%; }
-  .top-actions .button-link, .top-actions button, .skin-switcher { flex: 1 1 100%; }
-  .toolbar-group button { flex: 1 1 46%; }
-  .page-control { flex: 1 1 100%; }
-  .modal { width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); overflow: auto; border-radius: 18px; }
-  .modal form { padding: 0.35rem; }
 }
