@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Universal Voice Reader 404 · Audiobook Studio v6.3</title>
+  <meta name="description" content="Lector web premium y privado para PDF, Word, TXT, EPUB y más; extrae texto, resume, busca, lee en voz alta y crea audiolibros WAV por partes en el navegador." />
+  <meta name="theme-color" content="#090b12" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net blob: 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net http://localhost:* http://127.0.0.1:*; img-src 'self' data: blob:; style-src 'self'; font-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+  <div id="globalDropOverlay" class="global-drop-overlay hidden" aria-hidden="true">
+    <div>
+      <strong>Suelta el documento</strong>
+      <span>PDF, Word, TXT, EPUB, Markdown, HTML, RTF, CSV, JSON, XML o MOBI experimental</span>
+    </div>
+  </div>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Universal Voice Reader 404">
+        <span class="brand-mark">404</span>
+        <span>
+          <strong>Universal Voice Reader</strong>
+          <small>Privado · local · voz · OCR · audiolibro</small>
+        </span>
+      </a>
+      <nav class="top-actions" aria-label="Acciones principales">
+        <label class="skin-switcher" for="skinSelect">
+          <span>Skin</span>
+          <select id="skinSelect" aria-label="Cambiar skin visual">
+            <option value="nocturne">404 Nocturno</option>
+            <option value="omega">Criterio Omega</option>
+            <option value="reader">Lectura limpia</option>
+            <option value="paper">Papel antiguo</option>
+            <option value="abyss">Abisal</option>
+            <option value="carpenter">Carpenter 1987</option>
+          </select>
+        </label>
+        <button id="installBtn" class="ghost hidden" type="button">Instalar</button>
+        <a class="ghost button-link" href="legal.html">Legal</a>
+        <button id="privacyBtn" class="ghost" type="button">Privacidad</button>
+        <button id="resetBtn" class="ghost danger" type="button">Borrar sesión</button>
+      </nav>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar card" aria-label="Panel de documento">
+        <section class="upload-zone" id="dropZone" tabindex="0" role="button" aria-label="Subir documento">
+          <input id="fileInput" type="file" accept=".pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,text/plain,.md,.markdown,.epub,application/epub+zip,.mobi,.html,.htm,text/html,.rtf,.csv,.json,.xml,.log" hidden />
+          <div class="upload-orb" aria-hidden="true">DOC</div>
+          <h1>Arrastra o sube un documento</h1>
+          <p>Suelta el archivo en cualquier zona de la app. PDF, Word, TXT, Markdown, EPUB, HTML, RTF, CSV, JSON, XML y MOBI experimental.</p>
+          <button id="selectFileBtn" class="primary" type="button">Elegir archivo</button>
+          <span class="drop-hint">Drag & drop global activo</span>
+          <span class="privacy-hint">Procesamiento local: el archivo no se sube a ningún servidor propio.</span>
+        </section>
+
+        <section class="document-meta" aria-live="polite">
+          <div>
+            <span>Documento</span>
+            <strong id="docName">Sin cargar</strong>
+          </div>
+          <div class="meter" aria-hidden="true"><span id="progressBar"></span></div>
+          <p id="statusText">Preparado.</p>
+        </section>
+
+        <section class="stats-grid" aria-label="Estadísticas del documento">
+          <article><strong id="pageCount">0</strong><span>páginas</span></article>
+          <article><strong id="wordCount">0</strong><span>palabras</span></article>
+          <article><strong id="readTime">0 min</strong><span>lectura</span></article>
+          <article><strong id="bookmarkCount">0</strong><span>marcas</span></article>
+        </section>
+
+        <section class="panel-block">
+          <div class="section-title">
+            <h2>Voz</h2>
+            <button id="refreshVoicesBtn" class="mini" type="button">Actualizar</button>
+          </div>
+          <label for="voiceSelect">Voz</label>
+          <select id="voiceSelect"></select>
+          <p class="microcopy">Las voces dependen del navegador y de Windows. Si Microsoft Laura no responde, la app cambiará sola a otra voz española disponible.</p>
+          <div class="range-row">
+            <label for="rateRange">Velocidad <span id="rateValue">1.0</span></label>
+            <input id="rateRange" type="range" min="0.6" max="1.8" step="0.1" value="1" />
+          </div>
+          <div class="range-row">
+            <label for="pitchRange">Tono <span id="pitchValue">1.0</span></label>
+            <input id="pitchRange" type="range" min="0.6" max="1.6" step="0.1" value="1" />
+          </div>
+          <div class="range-row">
+            <label for="volumeRange">Volumen <span id="volumeValue">1.0</span></label>
+            <input id="volumeRange" type="range" min="0" max="1" step="0.1" value="1" />
+          </div>
+        </section>
+
+        <section class="panel-block">
+          <div class="section-title">
+            <h2>OCR</h2>
+            <span class="status-pill">escaneados</span>
+          </div>
+          <label for="ocrLang">Idioma OCR</label>
+          <select id="ocrLang">
+            <option value="spa+eng">Español + Inglés</option>
+            <option value="spa">Español</option>
+            <option value="eng">Inglés</option>
+            <option value="cat+spa">Catalán + Español</option>
+            <option value="fra+spa">Francés + Español</option>
+          </select>
+          <div class="action-row stacked">
+            <button id="ocrPageBtn" type="button" disabled>OCR página</button>
+            <button id="ocrAllBtn" type="button" disabled>OCR todo</button>
+          </div>
+          <p class="microcopy">Úsalo si el PDF es una imagen escaneada y no aparece texto extraíble. Para Word, TXT o EPUB no hace falta OCR.</p>
+        </section>
+
+        <section class="panel-block">
+          <div class="section-title">
+            <h2>Historial</h2>
+            <button id="clearHistoryBtn" class="mini" type="button">Vaciar</button>
+          </div>
+          <ul id="historyList" class="history-list" aria-label="Últimos documentos procesados"></ul>
+          <p class="microcopy">Puedes reabrir texto guardado localmente. Para recuperar la vista visual de un PDF, vuelve a subir el archivo original.</p>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <section class="reader-toolbar card" aria-label="Controles de lectura">
+          <div class="toolbar-group">
+            <button id="readAllBtn" class="primary" type="button" disabled>Leer documento</button>
+            <button id="readPageBtn" type="button" disabled>Página</button>
+            <button id="readSelectionBtn" type="button" disabled>Selección</button>
+            <button id="pauseBtn" type="button" disabled>Pausar</button>
+            <button id="resumeBtn" type="button" disabled>Reanudar</button>
+            <button id="stopBtn" class="danger" type="button" disabled>Detener</button>
+          </div>
+          <div class="toolbar-group compact page-nav-pro" aria-label="Navegación de páginas">
+            <button id="firstPageBtn" type="button" disabled title="Primera página">⇤</button>
+            <button id="prev10PageBtn" type="button" disabled title="Retroceder 10 páginas">-10</button>
+            <button id="prevPageBtn" type="button" disabled title="Página anterior">←</button>
+            <label class="page-control" for="pageInput">Página
+              <input id="pageInput" type="number" min="1" value="1" disabled />
+            </label>
+            <span id="pageTotal">/ 0</span>
+            <input id="pageRange" class="page-range" type="range" min="1" max="1" value="1" disabled aria-label="Avance rápido por páginas" />
+            <button id="nextPageBtn" type="button" disabled title="Página siguiente">→</button>
+            <button id="next10PageBtn" type="button" disabled title="Avanzar 10 páginas">+10</button>
+            <button id="lastPageBtn" type="button" disabled title="Última página">⇥</button>
+            <button id="bookmarkBtn" class="accent" type="button" disabled>Marcar</button>
+          </div>
+        </section>
+
+        <section class="content-grid">
+          <article class="viewer card">
+            <div class="viewer-head">
+              <div>
+                <h2>Vista del documento</h2>
+                <p>PDF con vista visual; el resto se muestra como texto paginado.</p>
+              </div>
+              <div class="zoom-controls">
+                <button id="zoomOutBtn" type="button" disabled>-</button>
+                <span id="zoomValue">100%</span>
+                <button id="zoomInBtn" type="button" disabled>+</button>
+              </div>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="pdfCanvas" aria-label="Página renderizada del PDF"></canvas>
+              <div id="emptyCanvas" class="empty-state">El documento aparecerá aquí.</div>
+            </div>
+          </article>
+
+          <article class="text-panel card">
+            <div class="tabs" role="tablist" aria-label="Contenido del documento">
+              <button class="tab active" data-tab="text" type="button" role="tab">Texto</button>
+              <button class="tab" data-tab="summary" type="button" role="tab">Resumen</button>
+              <button class="tab" data-tab="ask" type="button" role="tab">Preguntar</button>
+              <button class="tab" data-tab="audiobook" type="button" role="tab">Audiolibro</button>
+              <button class="tab" data-tab="marks" type="button" role="tab">Marcas</button>
+            </div>
+
+            <section id="textTab" class="tab-panel active">
+              <div class="search-row">
+                <input id="searchInput" type="search" placeholder="Buscar dentro del documento…" disabled />
+                <button id="searchBtn" type="button" disabled>Buscar</button>
+                <button id="clearSearchBtn" type="button" disabled>Limpiar</button>
+              </div>
+              <div id="searchInfo" class="muted"></div>
+              <div id="pageText" class="reading-surface" tabindex="0">Carga un documento para ver aquí el texto extraído.</div>
+            </section>
+
+            <section id="summaryTab" class="tab-panel">
+              <div class="action-row">
+                <button id="generateSummaryBtn" class="primary" type="button" disabled>Generar resumen</button>
+                <button id="readSummaryBtn" type="button" disabled>Leer resumen</button>
+                <button id="exportTxtBtn" type="button" disabled>Exportar TXT</button>
+                <button id="exportMdBtn" type="button" disabled>Exportar MD</button>
+              </div>
+              <div id="summaryOutput" class="reading-surface compact-text">El resumen aparecerá aquí.</div>
+            </section>
+
+            <section id="askTab" class="tab-panel">
+              <div class="ask-box">
+                <textarea id="questionInput" placeholder="Pregunta algo al documento: personajes, ideas clave, fechas, conclusiones…" disabled></textarea>
+                <details class="ai-settings">
+                  <summary>IA opcional local / proxy seguro</summary>
+                  <label for="aiEndpoint">Endpoint compatible con Ollama o proxy propio</label>
+                  <input id="aiEndpoint" type="url" placeholder="http://localhost:11434/api/generate" />
+                  <label for="aiModel">Modelo</label>
+                  <input id="aiModel" type="text" placeholder="llama3.1, mistral, qwen2.5…" />
+                  <p class="microcopy">No pongas claves de Claude/Gemini en una web estática. Para Claude o Gemini usa un proxy backend propio.</p>
+                </details>
+                <div class="action-row">
+                  <button id="askBtn" class="primary" type="button" disabled>Responder local</button>
+                  <button id="aiAskBtn" type="button" disabled>Responder con IA</button>
+                  <button id="readAnswerBtn" type="button" disabled>Leer respuesta</button>
+                </div>
+              </div>
+              <div id="answerOutput" class="reading-surface compact-text">La respuesta se generará buscando los fragmentos más relevantes del documento.</div>
+            </section>
+
+
+            <section id="audiobookTab" class="tab-panel">
+              <div class="audiobook-grid">
+                <div class="audiobook-settings">
+                  <h3>Crear audiolibro descargable</h3>
+                  <p class="microcopy">Genera archivos WAV por partes desde el texto extraído. La lectura en vivo usa las voces del navegador; la exportación usa un motor TTS web exportable.</p>
+                  <div class="legal-note">
+                    <strong>Uso responsable</strong>
+                    <p>El audiolibro debe ser para archivos propios, dominio público, licencia abierta o contenido con permiso legal. La app no publica ni aloja audiolibros.</p>
+                    <label class="check-row" for="rightsConsentCheckbox">
+                      <input id="rightsConsentCheckbox" type="checkbox" />
+                      <span>Declaro que tengo derechos, licencia o permiso para convertir este archivo en audio.</span>
+                    </label>
+                  </div>
+                  <label for="audioSourceSelect">Contenido</label>
+                  <select id="audioSourceSelect" disabled>
+                    <option value="all">Documento completo</option>
+                    <option value="page">Página actual</option>
+                    <option value="summary">Resumen</option>
+                  </select>
+                  <label for="audioVoiceSelect">Voz exportable</label>
+                  <select id="audioVoiceSelect" disabled>
+                    <option value="es">Español</option>
+                    <option value="es-la">Español latino</option>
+                    <option value="ca">Catalán</option>
+                    <option value="en">Inglés</option>
+                    <option value="fr">Francés</option>
+                    <option value="it">Italiano</option>
+                    <option value="pt-pt">Portugués europeo</option>
+                  </select>
+                  <label for="audioVariantSelect">Color de voz</label>
+                  <select id="audioVariantSelect" disabled>
+                    <option value="">Neutra</option>
+                    <option value="f2">Femenina 1</option>
+                    <option value="f5">Femenina 2</option>
+                    <option value="m3">Masculina 1</option>
+                    <option value="m7">Masculina 2</option>
+                    <option value="whisper">Susurro</option>
+                  </select>
+                  <label for="audioPartSize">Tamaño de cada parte</label>
+                  <select id="audioPartSize" disabled>
+                    <option value="2500">Corta · aprox. 2-4 min</option>
+                    <option value="5000" selected>Media · aprox. 5-8 min</option>
+                    <option value="8500">Larga · aprox. 8-12 min</option>
+                  </select>
+                  <div class="action-row">
+                    <button id="prepareAudiobookBtn" class="primary" type="button" disabled>Preparar partes</button>
+                    <button id="downloadAllAudioBtn" type="button" disabled>Descargar ZIP</button>
+                  </div>
+                  <div class="action-row">
+                    <button id="previewAudioBtn" type="button" disabled>Probar voz</button>
+                    <button id="downloadScriptBtn" type="button" disabled>Guion TXT</button>
+                  </div>
+                  <div class="meter" aria-hidden="true"><span id="audioProgressBar"></span></div>
+                  <p id="audioStatus" class="muted">Carga un documento para crear el audiolibro.</p>
+                </div>
+                <div class="audiobook-output">
+                  <h3>Partes generadas</h3>
+                  <ol id="audioPartsList" class="audio-parts-list">
+                    <li>No hay partes preparadas.</li>
+                  </ol>
+                </div>
+              </div>
+            </section>
+
+            <section id="marksTab" class="tab-panel">
+              <div class="action-row">
+                <button id="clearMarksBtn" class="danger" type="button" disabled>Borrar marcas</button>
+              </div>
+              <ul id="marksList" class="marks-list"></ul>
+            </section>
+          </article>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div id="floatingPlayer" class="floating-player hidden" role="region" aria-label="Controles rápidos de lectura">
+    <div class="floating-player-info">
+      <strong id="floatingPlayerTitle">Lectura en voz</strong>
+      <span id="floatingPlayerProgress">Preparado</span>
+    </div>
+    <div class="floating-player-actions">
+      <button id="floatingPauseBtn" type="button">Pausar</button>
+      <button id="floatingResumeBtn" type="button">Reanudar</button>
+      <button id="floatingStopBtn" class="danger" type="button">Detener</button>
+    </div>
+  </div>
+
+  <dialog id="privacyDialog" class="modal">
+    <form method="dialog">
+      <h2>Privacidad</h2>
+      <p>La app procesa el documento en el navegador. No sube el archivo a ningún servidor propio. PDF.js, Tesseract.js, JSZip, Mammoth.js y meSpeak.js se cargan desde CDN; la lectura en vivo usa Web Speech API y la exportación de audiolibro usa TTS exportable en WAV.</p>
+      <p>No se suben archivos a un servidor propio. Para que el historial sea útil, la app puede guardar en este navegador una copia local limitada del texto extraído, junto con ajustes, marcadores, skin visual, endpoint IA opcional y consentimiento local. El botón “Borrar sesión” elimina esos datos.</p>
+      <p>La IA externa es opcional: solo funciona si configuras un endpoint local o un proxy propio. No introduzcas claves API privadas en GitHub Pages.</p>
+      <p><a href="legal.html">Ver términos de uso, privacidad y copyright.</a></p>
+      <button class="primary" value="ok">Entendido</button>
+    </form>
+  </dialog>
+
+
+  <dialog id="legalGateDialog" class="modal consent-modal">
+    <form method="dialog">
+      <span class="status-pill">Privado por diseño</span>
+      <h2>Uso responsable de documentos y audiolibros</h2>
+      <p>Esta herramienta está pensada para procesar archivos personales, propios, de dominio público, con licencia abierta o con permiso legal. No la uses para publicar, vender o distribuir audiolibros de obras protegidas sin autorización.</p>
+      <p>El procesamiento ocurre en tu navegador. La app no aloja ni comparte tus documentos o audios generados. Este aviso aparece al entrar para dejar claro el uso responsable antes de cargar archivos.</p>
+      <label class="check-row" for="firstUseConsentCheckbox">
+        <input id="firstUseConsentCheckbox" type="checkbox" />
+        <span>Entiendo que soy responsable del contenido que cargo y convierto.</span>
+      </label>
+      <div class="action-row">
+        <a class="ghost button-link" href="legal.html">Leer legal completo</a>
+        <button id="acceptLegalBtn" class="primary" value="ok" disabled>Entrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" integrity="sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js" integrity="sha384-/cXAMbzovUIKbBERjPmR3SnPTh8siWr5lsvFYj1Uq4XP0yaJUZJmsh0YXyGv5P0y" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdn.jsdelivr.net/gh/btopro/mespeak@078d6597254776c151c67f73434c91be034a9fdc/mespeak.js" integrity="sha384-0y5meae8ywB/usRNkiReVo+k45QdRIIboWWJ7S6j41Nyb1pCMQKtbnAERSX+ZB9Z" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="app.js"></script>
+</body>
+</html>
