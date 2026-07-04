@@ -1,4 +1,4 @@
-const CACHE = 'universal-voice-reader-404-v6-4';
+const CACHE = 'universal-voice-reader-404-v6-3';
 const ASSETS = [
   './',
   './index.html',
