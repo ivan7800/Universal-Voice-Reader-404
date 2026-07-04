@@ -1,4 +1,4 @@
-/* Universal Voice Reader 404 v6.3 - GitHub Pages ready */
+/* Universal Voice Reader 404 v6.4 - GitHub Pages ready */
 (() => {
   'use strict';
 
@@ -8,10 +8,11 @@
     bookmarks: 'uvr404.bookmarks.v4',
     ai: 'uvr404.ai.v4',
     legalConsent: 'uvr404.legalConsent.v2',
-    legalSession: 'uvr404.legalGateSeen.session.v1'
+    legalSession: 'uvr404.legalGateSeen.session.v2'
   };
 
   const SKINS = {
+    gold: { label: 'Oro editorial', theme: '#1c1405' },
     nocturne: { label: '404 Nocturno', theme: '#090b12' },
     omega: { label: 'Criterio Omega', theme: '#160607' },
     reader: { label: 'Lectura limpia', theme: '#f4f0e8' },
@@ -41,6 +42,7 @@
     speaking: false,
     speechPaused: false,
     speechMonitor: null,
+    speechStartWatchdog: null,
     speechSessionId: 0,
     utterances: [],
     activeUtteranceIndex: 0,
@@ -253,7 +255,7 @@
   }
 
   function applySkin(skin) {
-    const selected = SKINS[skin] ? skin : 'nocturne';
+    const selected = SKINS[skin] ? skin : 'gold';
     document.documentElement.dataset.skin = selected;
     if (els.skinSelect) els.skinSelect.value = selected;
     const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -261,7 +263,7 @@
   }
 
   function persistSkin(skin) {
-    const selected = SKINS[skin] ? skin : 'nocturne';
+    const selected = SKINS[skin] ? skin : 'gold';
     const settings = loadJson(STORAGE.settings, {});
     settings.skin = selected;
     saveJson(STORAGE.settings, settings);
@@ -274,7 +276,7 @@
     if (settings.rate) els.rateRange.value = settings.rate;
     if (settings.pitch) els.pitchRange.value = settings.pitch;
     if (settings.volume) els.volumeRange.value = settings.volume;
-    applySkin(settings.skin || 'nocturne');
+    applySkin(settings.skin || 'gold');
     const aiSettings = loadJson(STORAGE.ai, {});
     if (els.aiEndpoint && aiSettings.endpoint) els.aiEndpoint.value = aiSettings.endpoint;
     if (els.aiModel && aiSettings.model) els.aiModel.value = aiSettings.model;
@@ -287,7 +289,7 @@
       rate: els.rateRange.value,
       pitch: els.pitchRange.value,
       volume: els.volumeRange.value,
-      skin: els.skinSelect?.value || document.documentElement.dataset.skin || 'nocturne'
+      skin: els.skinSelect?.value || document.documentElement.dataset.skin || 'gold'
     });
   }
 
@@ -373,6 +375,38 @@
       state.speechMonitor = null;
     }
     if (update) updateSpeechButtons();
+  }
+
+  function clearSpeechStartWatchdog() {
+    if (state.speechStartWatchdog) {
+      window.clearTimeout(state.speechStartWatchdog);
+      state.speechStartWatchdog = null;
+    }
+  }
+
+  function armSpeechStartWatchdog(sessionId, voice, text, allowFallback) {
+    clearSpeechStartWatchdog();
+    state.speechStartWatchdog = window.setTimeout(() => {
+      if (sessionId !== state.speechSessionId || !state.speaking || state.activeUtteranceIndex !== 0) return;
+      if (window.speechSynthesis?.speaking) return;
+      const failedName = voice?.name || '';
+      if (failedName) state.failedVoices.add(failedName);
+      const fallback = allowFallback ? bestFallbackVoice(failedName) : null;
+      if (fallback) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+        state.speaking = false;
+        state.speechPaused = false;
+        stopSpeechMonitor(false);
+        els.voiceSelect.value = fallback.name;
+        saveSettings();
+        populateVoices();
+        setStatus(`La voz ${failedName || 'seleccionada'} no arrancó. Cambio automático a ${fallback.name}.`);
+        window.setTimeout(() => speak(text, { allowFallback: false }), 120);
+      } else {
+        setStatus('La voz del navegador no ha arrancado. Pulsa Actualizar voces o prueba Edge/Chrome con una voz española instalada.');
+        updateSpeechButtons();
+      }
+    }, 2600);
   }
 
   function isSpanishVoice(voice) {
@@ -494,6 +528,7 @@
       utterance.volume = Number(els.volumeRange.value);
       utterance.onstart = () => {
         if (sessionId !== state.speechSessionId) return;
+        clearSpeechStartWatchdog();
         state.speaking = true;
         state.speechPaused = false;
         state.activeUtteranceIndex = index;
@@ -521,6 +556,7 @@
       };
       utterance.onerror = (event) => {
         if (sessionId !== state.speechSessionId) return;
+        clearSpeechStartWatchdog();
         const failedName = voice?.name || '';
         if (failedName) state.failedVoices.add(failedName);
         const fallback = bestFallbackVoice(failedName);
@@ -549,6 +585,7 @@
     try {
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(state.utterances[0]);
+      armSpeechStartWatchdog(sessionId, voice, text, allowFallback);
       setStatus(`Leyendo fragmento 1 de ${state.utterances.length}. Controles rápidos activos abajo.`);
       startSpeechMonitor();
       updateSpeechButtons();
@@ -753,7 +790,6 @@
         setStatus(`${docLabel(state.docType)} listo. Puedes leerlo, resumirlo, buscar o preguntarle cosas.`, 100);
       }
     } catch (error) {
-      console.error(error);
       setStatus(`Error: ${error.message || 'No se pudo procesar el documento.'}`, 0);
       resetDocument(false);
     }
@@ -944,7 +980,6 @@
       renderHistory();
       setStatus(`OCR añadido a la página ${state.currentPage}.`, 100);
     } catch (error) {
-      console.error(error);
       setStatus(`Error OCR: ${error.message || 'No se pudo reconocer texto.'}`, 100);
     } finally {
       setOcrBusy(false);
@@ -972,7 +1007,6 @@
       renderHistory();
       setStatus(detected ? `OCR completo. Texto detectado en ${detected} página(s).` : 'OCR completo, pero no se detectó texto claro.', 100);
     } catch (error) {
-      console.error(error);
       setStatus(`Error OCR: ${error.message || 'No se pudo completar el OCR.'}`, 100);
     } finally {
       setOcrBusy(false);
@@ -1310,7 +1344,6 @@
       updateSpeechButtons();
       setStatus('Respuesta generada con IA configurada.');
     } catch (error) {
-      console.error(error);
       state.answer = `No se pudo consultar la IA configurada: ${error.message}. Usa Responder local o revisa el endpoint/proxy.`;
       els.answerOutput.textContent = state.answer;
       updateSpeechButtons();
@@ -1918,9 +1951,21 @@
 
   function setupLegalGate() {
     if (!els.legalGateDialog || !els.firstUseConsentCheckbox || !els.acceptLegalBtn) return;
-    const accepted = localStorage.getItem(STORAGE.legalConsent) === 'accepted';
-    const seenThisSession = sessionStorage.getItem(STORAGE.legalSession) === 'seen';
-    els.firstUseConsentCheckbox.checked = accepted;
+
+    const readAccepted = () => {
+      try { return localStorage.getItem(STORAGE.legalConsent) === 'accepted'; }
+      catch (_) { return false; }
+    };
+    const readSeen = () => {
+      try { return sessionStorage.getItem(STORAGE.legalSession) === 'seen'; }
+      catch (_) { return false; }
+    };
+    const markAccepted = () => {
+      try { localStorage.setItem(STORAGE.legalConsent, 'accepted'); } catch (_) {}
+      try { sessionStorage.setItem(STORAGE.legalSession, 'seen'); } catch (_) {}
+    };
+
+    els.firstUseConsentCheckbox.checked = readAccepted();
     els.acceptLegalBtn.disabled = !els.firstUseConsentCheckbox.checked;
     els.firstUseConsentCheckbox.addEventListener('change', () => {
       els.acceptLegalBtn.disabled = !els.firstUseConsentCheckbox.checked;
@@ -1931,10 +1976,10 @@
     });
     els.acceptLegalBtn.addEventListener('click', () => {
       if (!els.firstUseConsentCheckbox.checked) return;
-      localStorage.setItem(STORAGE.legalConsent, 'accepted');
-      sessionStorage.setItem(STORAGE.legalSession, 'seen');
+      markAccepted();
+      try { if (els.legalGateDialog.open) els.legalGateDialog.close('accepted'); } catch (_) {}
     });
-    if (!seenThisSession) {
+    if (!readSeen()) {
       window.setTimeout(() => {
         try {
           if (!els.legalGateDialog.open) els.legalGateDialog.showModal();
